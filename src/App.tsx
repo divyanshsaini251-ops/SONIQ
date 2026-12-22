@@ -3,6 +3,7 @@ import { MiniPlayer } from './components/MiniPlayer';
 import { Sidebar, type PageId } from './components/Sidebar';
 import { openMusic } from './components/WebPlayerPanel';
 import { useNowPlaying } from './hooks/useMediaSessions';
+import { useSystemIntegration } from './hooks/useSystemIntegration';
 import { initAudio } from './services/audio/audioStore';
 import { IS_DESKTOP } from './services/platform';
 import { Appearance } from './pages/Appearance';
@@ -16,6 +17,7 @@ import { Visualizer } from './pages/Visualizer';
 export default function App() {
   const [page, setPage] = useState<PageId>('home');
   const np = useNowPlaying();
+  useSystemIntegration(np);
 
   useEffect(() => {
     const ready = initAudio();

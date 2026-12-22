@@ -1,4 +1,5 @@
 import { errorText } from '../audio/audioService';
+import { getSystemPrefs } from '../system/systemPrefs';
 import type { OverlayPrefs } from './overlayPrefs';
 
 export { errorText };
@@ -19,10 +20,14 @@ async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T
   return tauriInvoke<T>(cmd, args);
 }
 
-const toConfig = (p: OverlayPrefs) => ({
-  x: p.x, y: p.y, width: p.width, height: p.height,
-  alwaysOnTop: p.alwaysOnTop, clickThrough: p.clickThrough, locked: p.locked,
-});
+/** Gaming Mode pins the overlay in place and lets clicks pass through to the game. */
+const toConfig = (p: OverlayPrefs) => {
+  const gaming = getSystemPrefs().gamingMode;
+  return {
+    x: p.x, y: p.y, width: p.width, height: p.height,
+    alwaysOnTop: p.alwaysOnTop, clickThrough: gaming || p.clickThrough, locked: gaming || p.locked,
+  };
+};
 
 export const listMonitors = () => invoke<MonitorInfo[]>('overlay_list_monitors');
 export const openOverlay = (p: OverlayPrefs) => invoke<void>('overlay_open', { config: toConfig(p) });

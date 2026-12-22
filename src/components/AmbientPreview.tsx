@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { getLatestFrame } from '../services/audio/audioStore';
+import { getSystemPrefs, withGamingLimits } from '../services/system/systemPrefs';
 import { AmbientRenderer, demoLevels } from '../services/visualizer/ambientEngine';
 import type { AmbientSettings } from '../types/ambient';
 
@@ -23,7 +24,7 @@ export function AmbientPreview({ settings, capturing }: { settings: AmbientSetti
 
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
-      const s = settingsRef.current;
+      const s = withGamingLimits(settingsRef.current, getSystemPrefs().gamingMode);
       if (now - last < 1000 / s.fps) return;
       const dt = (now - last) / 1000;
       last = now;

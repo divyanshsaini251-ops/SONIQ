@@ -10,19 +10,11 @@ import { parseLrc } from '../services/lyrics/lrc';
 import { applyOffset } from '../services/lyrics/sync';
 import { PREVIEW_LRC, PREVIEW_SECONDS } from '../services/lyrics/sample';
 import { IS_DESKTOP } from '../services/platform';
-import { FONT_FAMILIES } from '../stores/defaults';
+import { FONT_FAMILIES, LYRIC_STYLES } from '../stores/defaults';
 import { settingsStore, useSettings } from '../stores/settings';
 import { LocalStorageStore } from '../utils/storage';
-import type { LyricStyleId } from '../types/settings';
 import type { ParsedLyrics } from '../types/lyrics';
 
-const STYLE_OPTIONS: { value: LyricStyleId; label: string }[] = [
-  { value: 'karaoke', label: 'Karaoke Highlight' },
-  { value: 'floating', label: 'Floating Words' },
-  { value: 'fade', label: 'Fade Transition' },
-  { value: 'typewriter', label: 'Typewriter' },
-  { value: 'minimal', label: 'Minimal' },
-];
 const cache = new LocalStorageStore();
 
 function timingBadge(l: ParsedLyrics) {
@@ -110,7 +102,7 @@ export function LyricsStudio() {
         </div>
 
         <div className="stack">
-          <Panel title="Style"><Segmented options={STYLE_OPTIONS} value={s.style} onChange={(style) => set({ style })} /></Panel>
+          <Panel title="Style"><Segmented options={LYRIC_STYLES} value={s.style} onChange={(style) => set({ style })} /></Panel>
           <Panel title="Typography">
             <label className="field plain"><span>Font</span>
               <select value={s.fontFamily} onChange={(e) => set({ fontFamily: e.target.value })}>

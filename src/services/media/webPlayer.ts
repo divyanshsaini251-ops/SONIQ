@@ -4,13 +4,16 @@
  * same MediaSession shape the Windows layer uses.
  */
 import type { MediaAction, MediaSession } from './mediaService';
-import { isAudioFile, mergeTags, parseId3, type TrackTags } from './trackTags';
+import { id3TagLength, isAudioFile, mergeTags, parseId3, type TrackTags } from './trackTags';
 
 export const WEB_PLAYER_ID = 'soniq.player';
-const TAG_BYTES = 256 * 1024;
+/** Tags with big embedded covers are read up to this size. */
+const MAX_TAG_BYTES = 12 * 1024 * 1024;
 
 interface QueueItem extends TrackTags {
   file: File;
+  /** Object URL of the embedded cover picture, if the file has one. */
+  artUrl: string | null;
 }
 
 let audio: HTMLAudioElement | null = null;
@@ -42,12 +45,16 @@ function element(): HTMLAudioElement {
   return audio;
 }
 
-async function readTags(file: File): Promise<TrackTags> {
+async function readTags(file: File): Promise<TrackTags & { artUrl: string | null }> {
   try {
-    const head = new Uint8Array(await file.slice(0, TAG_BYTES).arrayBuffer());
-    return mergeTags(parseId3(head), file.name);
+    const head = new Uint8Array(await file.slice(0, 10).arrayBuffer());
+    const length = Math.min(id3TagLength(head), MAX_TAG_BYTES);
+    const tag = length ? parseId3(new Uint8Array(await file.slice(0, length).arrayBuffer())) : null;
+    const pic = tag?.picture;
+    const artUrl = pic ? URL.createObjectURL(new Blob([pic.data.slice()], { type: pic.mime })) : null;
+    return { ...mergeTags(tag, file.name), artUrl };
   } catch {
-    return mergeTags(null, file.name);
+    return { ...mergeTags(null, file.name), artUrl: null };
   }
 }
 
@@ -56,7 +63,7 @@ function updateOsMediaSession() {
   const item = queue[index];
   try {
     navigator.mediaSession.metadata = item
-      ? new MediaMetadata({ title: item.title, artist: item.artist, album: item.album })
+      ? new MediaMetadata({ title: item.title, artist: item.artist, album: item.album, artwork: item.artUrl ? [{ src: item.artUrl }] : [] })
       : null;
   } catch {
     /* MediaMetadata unsupported */
@@ -106,6 +113,7 @@ export async function loadFiles(files: Iterable<File>): Promise<number> {
     emit();
     return 0;
   }
+  queue.forEach((q) => q.artUrl && URL.revokeObjectURL(q.artUrl));
   queue = await Promise.all(audioFiles.map(async (file) => ({ file, ...(await readTags(file)) })));
   bindOsMediaKeys();
   await playAt(0);
@@ -172,6 +180,7 @@ export function getPlayerSession(): MediaSession | null {
 }
 
 export const getPlayerError = () => error;
+export const getPlayerArtwork = () => queue[index]?.artUrl ?? null;
 export const getQueue = (): readonly TrackTags[] => queue;
 export const getQueueIndex = () => index;
 

@@ -3,12 +3,13 @@
 //! Implemented: media/ (GSMTC media sessions and controls) and audio/
 //! (WASAPI loopback capture, FFT analysis).
 //! overlay/ (transparent lyrics overlay and full-screen lighting windows).
-//! Not implemented yet, and registering no commands:
-//!   system/, shortcuts/, storage/ - tray, hotkeys, startup, SQLite (Phase 5)
+//! system/ (tray icon, close-to-tray, start minimized). Global shortcuts and
+//! start-with-Windows use the official plugins and are driven by the UI.
 
 pub mod audio;
 pub mod media;
 pub mod overlay;
+pub mod system;
 
 use audio::capture::AudioState;
 use tauri::{Manager, State};
@@ -32,6 +33,13 @@ async fn media_control(
     position_sec: Option<f64>,
 ) -> Result<bool, String> {
     tauri::async_runtime::spawn_blocking(move || media::control(&app_id, action, position_sec))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn media_get_artwork(app_id: String) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || media::artwork(&app_id))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -128,25 +136,57 @@ fn ambient_is_open(app: tauri::AppHandle) -> bool {
 }
 
 #[tauri::command]
+fn system_set_close_to_tray(state: State<'_, system::SystemState>, enabled: bool) {
+    state.set_close_to_tray(enabled);
+}
+
+#[tauri::command]
 async fn show_main_window(app: tauri::AppHandle) -> Result<(), String> {
     overlay::window::show_main(&app)
 }
 
 pub fn run() {
     tauri::Builder::default()
+        // Must come first: a second launch just brings the running SONIQ forward.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            let _ = overlay::window::show_main(app);
+        }))
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec![system::MINIMIZED_ARG]),
+        ))
         .manage(AudioState::default())
-        // The lighting window ignores the mouse, so it must not outlive the
-        // dashboard until tray support gives you a way back to it.
+        .manage(system::SystemState::default())
+        .setup(|app| {
+            system::tray::create(app.handle())?;
+            // The dashboard starts hidden so a sign-in launch can stay in the tray.
+            if !system::started_minimized(std::env::args()) {
+                if let Some(win) = app.get_webview_window("main") {
+                    let _ = win.show();
+                    let _ = win.set_focus();
+                }
+            }
+            Ok(())
+        })
         .on_window_event(|window, event| {
-            if window.label() == "main" {
-                if let tauri::WindowEvent::CloseRequested { .. } = event {
-                    let _ = overlay::window::close_ambient(window.app_handle());
+            if window.label() != "main" {
+                return;
+            }
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if window.state::<system::SystemState>().close_to_tray() {
+                    // Overlays keep running; the tray brings the dashboard back.
+                    api.prevent_close();
+                    let _ = window.hide();
+                } else {
+                    window.app_handle().exit(0);
                 }
             }
         })
         .invoke_handler(tauri::generate_handler![
             media_get_sessions,
             media_control,
+            media_get_artwork,
             audio_list_devices,
             audio_start,
             audio_stop,
@@ -159,6 +199,7 @@ pub fn run() {
             overlay_close,
             overlay_is_open,
             show_main_window,
+            system_set_close_to_tray,
             ambient_open,
             ambient_close,
             ambient_is_open

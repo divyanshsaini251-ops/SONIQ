@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { getLatestFrame, initAudio } from '../services/audio/audioStore';
+import { getSystemPrefs, withGamingLimits } from '../services/system/systemPrefs';
 import { AmbientRenderer } from '../services/visualizer/ambientEngine';
 import { AMBIENT_PREFS_KEY, loadAmbientPrefs } from '../services/visualizer/ambientPrefs';
 
@@ -41,7 +42,7 @@ export function AmbientOverlay() {
 
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
-      const s = settingsRef.current;
+      const s = withGamingLimits(settingsRef.current, getSystemPrefs().gamingMode);
       const minGap = idle ? IDLE_INTERVAL_MS : 1000 / s.fps;
       if (now - last < minGap) return;
       const dt = (now - last) / 1000;

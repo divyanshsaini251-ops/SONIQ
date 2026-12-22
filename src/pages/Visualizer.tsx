@@ -8,6 +8,7 @@ import { getLatestFrame, startAudio, stopAudio, useAudioStatus } from '../servic
 import { drawVisualizer, type VisualizerMode } from '../services/visualizer/renderers';
 import { MIC_SOURCE, PLAYER_SOURCE } from '../services/audio/webAudio';
 import { IS_DESKTOP } from '../services/platform';
+import { capFps, getSystemPrefs } from '../services/system/systemPrefs';
 import type { AudioDevice } from '../types/audio';
 
 const MODES: { value: VisualizerMode; label: string }[] = [
@@ -78,7 +79,7 @@ export function Visualizer() {
     };
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
-      if (now - last < 1000 / prefsRef.current.fps) return;
+      if (now - last < 1000 / capFps(prefsRef.current.fps, getSystemPrefs().gamingMode)) return;
       last = now;
       draw();
     };

@@ -1,4 +1,4 @@
-export type LyricStyleId = 'karaoke' | 'floating' | 'fade' | 'typewriter' | 'minimal';
+export type LyricStyleId = 'karaoke' | 'floating' | 'fade' | 'typewriter' | 'minimal' | 'stack3d' | 'bounce' | 'aurora';
 export type TextAlign = 'left' | 'center' | 'right';
 
 export interface LyricsSettings {

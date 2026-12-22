@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from 'react';
 import type { ColorTheme, LyricsSettings, Settings } from '../types/settings';
-import { DEFAULT_SETTINGS, FONT_FAMILIES, PRESET_THEMES } from './defaults';
+import { DEFAULT_SETTINGS, FONT_FAMILIES, LYRIC_STYLES, PRESET_THEMES } from './defaults';
 import { LocalStorageStore, type KeyValueStore } from '../utils/storage';
 
 export const SETTINGS_KEY = 'soniq.settings.v1';
 const HEX = /^#[0-9a-fA-F]{6}$/;
-const STYLES = ['karaoke', 'floating', 'fade', 'typewriter', 'minimal'];
+const STYLES: string[] = LYRIC_STYLES.map((s) => s.value);
 
 const clamp = (n: unknown, min: number, max: number, fallback: number) =>
   typeof n === 'number' && Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;

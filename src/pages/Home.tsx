@@ -4,6 +4,7 @@ import { FullscreenButton } from '../components/FullscreenButton';
 import { OpenMusicButton, WebPlayerPanel } from '../components/WebPlayerPanel';
 import { LyricsView } from '../components/LyricsView';
 import { TimingBadge } from '../components/TimingBadge';
+import { useArtwork } from '../hooks/useArtwork';
 import { useLivePosition } from '../hooks/useLivePosition';
 import type { NowPlaying } from '../hooks/useMediaSessions';
 import { usePreviewClock } from '../hooks/usePreviewClock';
@@ -12,10 +13,10 @@ import { PREVIEW_LRC, PREVIEW_SECONDS } from '../services/lyrics/sample';
 import { applyOffset } from '../services/lyrics/sync';
 import { friendlyAppName } from '../services/media/normalize';
 import { IS_DESKTOP } from '../services/platform';
+import { LYRIC_STYLES } from '../stores/defaults';
 import { useSettings } from '../stores/settings';
 
 const preview = parseLrc(PREVIEW_LRC);
-const STYLE_NAMES = { karaoke: 'Karaoke Highlight', floating: 'Floating Words', fade: 'Fade Transition', typewriter: 'Typewriter', minimal: 'Minimal' };
 
 function stageMessage(np: NowPlaying): { title: string; body: string } {
   const { session, lyrics } = np;
@@ -45,6 +46,7 @@ export function Home({ np }: { np: NowPlaying }) {
   const synced = lyrics.kind === 'found' && lyrics.lyrics.synced ? lyrics.lyrics : null;
   const msg = stageMessage(np);
   const stageRef = useRef<HTMLDivElement>(null);
+  const art = useArtwork(session);
 
   return (
     <>
@@ -71,8 +73,13 @@ export function Home({ np }: { np: NowPlaying }) {
           <Panel title="Now playing">
             {session ? (
               <>
-                <div style={{ fontSize: 18 }}>{session.title || 'Unknown track'}</div>
-                <div className="muted">{[session.artist, session.album].filter(Boolean).join(' · ') || 'No artist information'}</div>
+                <div className="now-playing">
+                  {art && <img className="cover" src={art} alt={`Cover of ${session.album || session.title}`} />}
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 18 }}>{session.title || 'Unknown track'}</div>
+                    <div className="muted">{[session.artist, session.album].filter(Boolean).join(' · ') || 'No artist information'}</div>
+                  </div>
+                </div>
                 <div className="row" style={{ marginTop: 10, flexWrap: 'wrap' }}>
                   <span className="chip">{friendlyAppName(session.appId)}</span>
                   <span className="chip">{session.playing ? 'Playing' : 'Paused'}</span>
@@ -92,7 +99,7 @@ export function Home({ np }: { np: NowPlaying }) {
           </Panel>
           {!IS_DESKTOP && session && <WebPlayerPanel />}
           <Panel title="Active setup">
-            <div className="row spread"><span className="muted">Lyrics style</span><span>{STYLE_NAMES[s.style]}</span></div>
+            <div className="row spread"><span className="muted">Lyrics style</span><span>{LYRIC_STYLES.find((o) => o.value === s.style)?.label}</span></div>
             <div className="row spread" style={{ marginTop: 8 }}><span className="muted">Ambient preset</span><span className="muted">Not available yet</span></div>
           </Panel>
         </div>

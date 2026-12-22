@@ -140,7 +140,7 @@ export function AmbientStudio() {
               <input type="checkbox" checked={prefs.alwaysOnTop} disabled={open} onChange={(e) => commit({ ...prefs, alwaysOnTop: e.target.checked })} style={{ accentColor: 'var(--violet)', justifySelf: 'start' }} />
             </label>
             <p className="muted" style={{ margin: '4px 0 0', fontSize: 12, lineHeight: 1.5 }}>
-              The lighting window ignores your mouse, so you can keep working and gaming underneath it. Showing it starts audio capture if it is off. Closing the dashboard also hides the lighting until tray support arrives.
+              The lighting window ignores your mouse, so you can keep working and gaming underneath it. Showing it starts audio capture if it is off. It keeps running while SONIQ is in the tray; use the tray menu or Ctrl + Alt + A to switch it off.
             </p>
             {message && <p className="muted" role="alert" style={{ marginBottom: 0 }}>{message}</p>}
           </Panel>}

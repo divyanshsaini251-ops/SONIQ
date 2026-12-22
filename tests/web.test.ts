@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Analyzer, BAR_COUNT, FFT_SIZE, Fft, isSilent, sanitizeAudioConfig, WAVE_POINTS } from '../src/services/audio/webAnalyzer';
-import { isAudioFile, mergeTags, parseId3, tagsFromFileName } from '../src/services/media/trackTags';
+import { id3TagLength, isAudioFile, mergeTags, parseId3, tagsFromFileName } from '../src/services/media/trackTags';
 import { friendlyAppName } from '../src/services/media/normalize';
 import { WEB_PLAYER_ID } from '../src/services/media/webPlayer';
 import type { AudioConfig } from '../src/types/audio';
@@ -115,6 +115,23 @@ describe('track tags', () => {
     expect(parseId3(v4)).toEqual({ title: 'Héllo', artist: 'Adele', album: '25' });
     const v3 = tag(3, [...frame('TPE1', 'Queen', 0), ...frame('COMM', 'skip me', 0), ...frame('TIT2', 'Bohemian Rhapsody', 0)]);
     expect(parseId3(v3)).toEqual({ artist: 'Queen', title: 'Bohemian Rhapsody' });
+  });
+
+  const apic = (type: number, bytes: number[], enc = 0) => {
+    const desc = enc === 1 ? [0xff, 0xfe, 0x41, 0x00, 0, 0] : [0x41, 0]; // "A"
+    const body = [enc, ...[...'image/png'].map((c) => c.charCodeAt(0)), 0, type, ...desc, ...bytes];
+    const size = body.length;
+    return [...'APIC'].map((c) => c.charCodeAt(0)).concat([0, 0, (size >> 7) & 0x7f, size & 0x7f, 0, 0, ...body]);
+  };
+
+  it('reads the embedded cover and prefers the front cover', () => {
+    const t = tag(4, [...frame('TIT2', 'Song'), ...apic(0, [1, 2, 3]), ...apic(3, [9, 8, 7, 6], 1)]);
+    expect(id3TagLength(t)).toBe(t.length);
+    const r = parseId3(t);
+    expect(r?.title).toBe('Song');
+    expect(r?.picture?.mime).toBe('image/png');
+    expect([...r!.picture!.data]).toEqual([9, 8, 7, 6]);
+    expect(parseId3(tag(3, frame('TIT2', 'No art', 0)))?.picture).toBeUndefined();
   });
 
   it('returns null without a tag and falls back to the file name', () => {

@@ -1,5 +1,6 @@
 import type { AudioConfig, AudioDevice, AudioFrame, AudioStatus } from '../../types/audio';
 import { IS_DESKTOP } from '../platform';
+import { capFps, getSystemPrefs } from '../system/systemPrefs';
 import * as web from './webAudio';
 
 export function errorText(err: unknown, fallback: string): string {
@@ -20,8 +21,11 @@ export const startCapture = (device: string | null) =>
   IS_DESKTOP ? invoke<AudioStatus>('audio_start', { device }) : web.startWebCapture(device);
 export const stopCapture = () => (IS_DESKTOP ? invoke<AudioStatus>('audio_stop') : web.stopWebCapture());
 export const getAudioStatus = () => (IS_DESKTOP ? invoke<AudioStatus>('audio_status') : web.getWebStatus());
-export const setAudioConfig = (c: AudioConfig) =>
-  IS_DESKTOP ? invoke<void>('audio_set_config', { ...c }) : web.setWebConfig(c);
+export const setAudioConfig = (config: AudioConfig) => {
+  // Gaming Mode also slows the analysis itself, not just the drawing.
+  const c = { ...config, fps: capFps(config.fps, getSystemPrefs().gamingMode) };
+  return IS_DESKTOP ? invoke<void>('audio_set_config', { ...c }) : web.setWebConfig(c);
+};
 
 export async function subscribeFrames(cb: (f: AudioFrame) => void): Promise<() => void> {
   if (!IS_DESKTOP) return web.subscribeWebFrames(cb);

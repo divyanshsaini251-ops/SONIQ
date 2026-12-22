@@ -1,4 +1,16 @@
-import type { ColorTheme, Settings } from '../types/settings';
+import type { ColorTheme, LyricStyleId, Settings } from '../types/settings';
+
+/** Every lyric style, in the order the Studio shows them. */
+export const LYRIC_STYLES: { value: LyricStyleId; label: string }[] = [
+  { value: 'karaoke', label: 'Karaoke Highlight' },
+  { value: 'floating', label: 'Floating Words' },
+  { value: 'fade', label: 'Fade Transition' },
+  { value: 'typewriter', label: 'Typewriter' },
+  { value: 'minimal', label: 'Minimal' },
+  { value: 'stack3d', label: '3D Stack' },
+  { value: 'bounce', label: 'Bounce Rhythm' },
+  { value: 'aurora', label: 'Aurora Flow' },
+];
 
 export const FONT_FAMILIES = [
   'Inter', 'Manrope', 'Space Grotesk', 'Montserrat', 'Outfit',

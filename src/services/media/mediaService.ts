@@ -54,6 +54,17 @@ export async function controlMedia(appId: string, action: MediaAction, positionS
   }
 }
 
+/** Cover image (data or object URL) for a session's current track, or null. */
+export async function getArtwork(appId: string): Promise<string | null> {
+  if (appId === player.WEB_PLAYER_ID) return player.getPlayerArtwork();
+  try {
+    const { invoke } = await import('@tauri-apps/api/core');
+    return (await invoke<string | null>('media_get_artwork', { appId })) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Calls `fn` when playback changes without waiting for the next poll (web player only). */
 export function subscribeMediaChanges(fn: () => void): () => void {
   return IS_DESKTOP ? () => undefined : player.subscribePlayer(fn);

@@ -2,12 +2,18 @@
 //!
 //! These calls block, so callers must run them on a blocking thread.
 
-use super::{live_position, now_windows_ticks, ticks_to_seconds, MediaAction, MediaSession};
+use super::{
+    artwork_data_url, live_position, now_windows_ticks, ticks_to_seconds, MediaAction,
+    MediaSession, MAX_ARTWORK_BYTES,
+};
+use windows::core::Interface;
+use windows::Foundation::IAsyncOperation;
 use windows::Media::Control::{
     GlobalSystemMediaTransportControlsSession as Session,
     GlobalSystemMediaTransportControlsSessionManager as Manager,
     GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status,
 };
+use windows::Storage::Streams::DataReader;
 use windows::Win32::System::WinRT::{RoInitialize, RO_INIT_MULTITHREADED};
 
 fn init_winrt() {
@@ -91,6 +97,21 @@ pub fn get_sessions() -> Result<Vec<MediaSession>, String> {
     Ok(out)
 }
 
+fn find_session(app_id: &str) -> Result<Session, String> {
+    let sessions = manager()?.GetSessions().map_err(err)?;
+    for s in sessions {
+        if s.SourceAppUserModelId()
+            .map(|h| h.to_string())
+            .ok()
+            .as_deref()
+            == Some(app_id)
+        {
+            return Ok(s);
+        }
+    }
+    Err(format!("No media session found for {app_id}."))
+}
+
 /// Sends a playback command to one session. Returns whether the app accepted it.
 pub fn control(
     app_id: &str,
@@ -98,24 +119,51 @@ pub fn control(
     position_sec: Option<f64>,
 ) -> Result<bool, String> {
     init_winrt();
-    let sessions = manager()?.GetSessions().map_err(err)?;
-    for s in sessions {
-        let id = s.SourceAppUserModelId().map(|h| h.to_string()).ok();
-        if id.as_deref() != Some(app_id) {
-            continue;
+    let s = find_session(app_id)?;
+    let op = match action {
+        MediaAction::PlayPause => s.TryTogglePlayPauseAsync(),
+        MediaAction::Next => s.TrySkipNextAsync(),
+        MediaAction::Previous => s.TrySkipPreviousAsync(),
+        MediaAction::Seek => {
+            let secs = position_sec.ok_or_else(|| "Seek needs a position.".to_string())?;
+            let ticks = (secs.max(0.0) * 10_000_000.0) as i64;
+            s.TryChangePlaybackPositionAsync(ticks)
         }
-        let op = match action {
-            MediaAction::PlayPause => s.TryTogglePlayPauseAsync(),
-            MediaAction::Next => s.TrySkipNextAsync(),
-            MediaAction::Previous => s.TrySkipPreviousAsync(),
-            MediaAction::Seek => {
-                let secs = position_sec.ok_or_else(|| "Seek needs a position.".to_string())?;
-                let ticks = (secs.max(0.0) * 10_000_000.0) as i64;
-                s.TryChangePlaybackPositionAsync(ticks)
-            }
-        }
-        .map_err(err)?;
-        return op.get().map_err(err);
     }
-    Err(format!("No media session found for {app_id}."))
+    .map_err(err)?;
+    op.get().map_err(err)
+}
+
+/// The current track's cover image as a data URL, or None when the app
+/// shares no artwork.
+pub fn artwork(app_id: &str) -> Result<Option<String>, String> {
+    init_winrt();
+    let s = find_session(app_id)?;
+    let props = s
+        .TryGetMediaPropertiesAsync()
+        .and_then(|op| op.get())
+        .map_err(err)?;
+    // A missing thumbnail comes back as an error, not as an empty value.
+    let Ok(thumb) = props.Thumbnail() else {
+        return Ok(None);
+    };
+    let stream = thumb.OpenReadAsync().and_then(|op| op.get()).map_err(err)?;
+    let size = stream.Size().map_err(err)?;
+    if size == 0 || size > MAX_ARTWORK_BYTES {
+        return Ok(None);
+    }
+    let mime = stream
+        .ContentType()
+        .map(|c| c.to_string())
+        .unwrap_or_default();
+    let reader = DataReader::CreateDataReader(&stream).map_err(err)?;
+    let load: IAsyncOperation<u32> = reader
+        .LoadAsync(size as u32)
+        .map_err(err)?
+        .cast()
+        .map_err(err)?;
+    let loaded = load.get().map_err(err)?;
+    let mut bytes = vec![0u8; loaded as usize];
+    reader.ReadBytes(&mut bytes).map_err(err)?;
+    Ok(Some(artwork_data_url(&mime, &bytes)))
 }

@@ -23,6 +23,12 @@ describe('settings persistence', () => {
     expect(s.lyrics.offsetMs).toBe(-5000);
   });
 
+  it('keeps the newer lyric styles', () => {
+    for (const style of ['stack3d', 'bounce', 'aurora'] as const) {
+      expect(sanitizeSettings({ lyrics: { style } }).lyrics.style).toBe(style);
+    }
+  });
+
   it('survives corrupted JSON and resets to defaults', () => {
     const mem = new MemoryStore();
     mem.setItem(SETTINGS_KEY, '{not json');

@@ -3,13 +3,32 @@
 //! The Windows part lives in `gsmtc.rs`. Everything in this file is plain Rust
 //! so it can be unit-tested without a media player running.
 
+use base64::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 #[cfg(windows)]
 mod gsmtc;
 #[cfg(windows)]
-pub use gsmtc::{control, get_sessions};
+pub use gsmtc::{artwork, control, get_sessions};
+
+#[cfg(not(windows))]
+pub fn artwork(_app_id: &str) -> Result<Option<String>, String> {
+    Ok(None)
+}
+
+/// Cover images larger than this are ignored rather than sent to the UI.
+pub const MAX_ARTWORK_BYTES: u64 = 4 * 1024 * 1024;
+
+/// Wraps image bytes in a data URL the UI can show directly.
+pub fn artwork_data_url(mime: &str, bytes: &[u8]) -> String {
+    let mime = if mime.starts_with("image/") {
+        mime
+    } else {
+        "image/jpeg"
+    };
+    format!("data:{mime};base64,{}", BASE64_STANDARD.encode(bytes))
+}
 
 #[cfg(not(windows))]
 pub fn get_sessions() -> Result<Vec<MediaSession>, String> {
@@ -156,6 +175,16 @@ mod tests {
         assert!(json.contains("\"appId\":\"Spotify.exe\""));
         assert!(json.contains("\"durationSec\""));
         assert!(json.contains("\"canSeek\":true"));
+    }
+
+    #[test]
+    fn artwork_becomes_a_data_url() {
+        assert_eq!(
+            artwork_data_url("image/png", b"hi"),
+            "data:image/png;base64,aGk="
+        );
+        // Unknown or empty types fall back to JPEG, the common GSMTC format.
+        assert!(artwork_data_url("", b"x").starts_with("data:image/jpeg;base64,"));
     }
 
     #[test]

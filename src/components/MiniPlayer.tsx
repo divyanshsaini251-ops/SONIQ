@@ -1,4 +1,5 @@
 import { Music2, Pause, Play, SkipBack, SkipForward } from 'lucide-react';
+import { useArtwork } from '../hooks/useArtwork';
 import { useLivePosition } from '../hooks/useLivePosition';
 import type { NowPlaying } from '../hooks/useMediaSessions';
 import { controlMedia, type MediaAction } from '../services/media/mediaService';
@@ -11,6 +12,7 @@ import { OpenMusicButton } from './WebPlayerPanel';
 export function MiniPlayer({ np }: { np: NowPlaying }) {
   const { session, status, snapshot } = np;
   const audio = useAudioStatus();
+  const art = useArtwork(session);
   const duration = session?.durationSec ?? 0;
   const pos = useLivePosition(snapshot, duration);
   const pct = duration > 0 ? Math.min(100, (pos / duration) * 100) : 0;
@@ -20,7 +22,7 @@ export function MiniPlayer({ np }: { np: NowPlaying }) {
 
   return (
     <footer className="mini" aria-label="Now playing">
-      <div className="art"><Music2 size={20} /></div>
+      <div className="art">{art ? <img src={art} alt="" /> : <Music2 size={20} />}</div>
       <div style={{ minWidth: 200, maxWidth: 260 }}>
         {session ? (
           <>
