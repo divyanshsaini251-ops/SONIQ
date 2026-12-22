@@ -2,6 +2,7 @@
 name = "soniq"
 version = "0.1.0"
 description = "SONIQ - Music, Made Atmospheric"
+license = "MIT"
 edition = "2021"
 
 [lib]

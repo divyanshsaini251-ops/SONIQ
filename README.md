@@ -95,3 +95,7 @@ git push origin v0.1.1
 ## Owner
 
 SONIQ is created and owned by **[@divyanshsaini251-ops](https://github.com/divyanshsaini251-ops)**. Contributions are welcome through pull requests; the owner decides what gets merged and released.
+
+## Licence
+
+[MIT](LICENSE) © divyanshsaini251-ops. You may use, copy, modify and share the code, as long as the copyright and licence notice stay with it.
