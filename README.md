@@ -2,6 +2,8 @@
 
 Animated, synced lyrics and audio-reactive lighting for your music.
 
+Created and owned by **[@divyanshsaini251-ops](https://github.com/divyanshsaini251-ops)**.
+
 SONIQ comes in two forms built from the same code:
 
 | | **Web app** | **Windows app** |
@@ -89,3 +91,7 @@ git push origin v0.1.1
 - Line-timed LRC gets *estimated* word timing and is labelled as such. Only enhanced LRC (`<mm:ss.xx>`) is shown as exact.
 - Fonts are bundled through Fontsource (OFL licence).
 - Lyrics come from LRCLIB; check its API terms before a public launch.
+
+## Owner
+
+SONIQ is created and owned by **[@divyanshsaini251-ops](https://github.com/divyanshsaini251-ops)**. Contributions are welcome through pull requests; the owner decides what gets merged and released.
