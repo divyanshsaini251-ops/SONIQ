@@ -1,0 +1,15 @@
+{
+  "name": "SONIQ — Music, Made Atmospheric",
+  "short_name": "SONIQ",
+  "description": "Synced, animated lyrics and audio-reactive lighting for your music.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a0813",
+  "theme_color": "#0a0813",
+  "icons": [
+    { "src": "icons/soniq.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icons/soniq-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/soniq-1024.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

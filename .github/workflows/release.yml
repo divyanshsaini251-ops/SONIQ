@@ -1,0 +1,40 @@
+name: Release Windows app
+
+# Push a tag like v0.1.0 (matching the version in package.json, Cargo.toml and
+# tauri.conf.json) to build the installers and publish them as a GitHub Release.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'v__VERSION__' }}
+          releaseName: SONIQ v__VERSION__
+          releaseBody: |
+            **Windows 10/11:** download `SONIQ_x.y.z_x64-setup.exe` below and run it. No admin rights needed.
+
+            The installer is not code-signed yet, so Windows SmartScreen may say "Windows protected your PC". Click **More info → Run anyway**.
+
+            Prefer not to install anything? Use the web version linked in the README.
+          releaseDraft: false
+          prerelease: false
