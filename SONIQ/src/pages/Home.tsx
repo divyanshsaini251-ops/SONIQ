@@ -1,0 +1,89 @@
+import { Panel } from '../components/Controls';
+import { LyricsView } from '../components/LyricsView';
+import { TimingBadge } from '../components/TimingBadge';
+import { useLivePosition } from '../hooks/useLivePosition';
+import type { NowPlaying } from '../hooks/useMediaSessions';
+import { usePreviewClock } from '../hooks/usePreviewClock';
+import { parseLrc } from '../services/lyrics/lrc';
+import { PREVIEW_LRC, PREVIEW_SECONDS } from '../services/lyrics/sample';
+import { applyOffset } from '../services/lyrics/sync';
+import { friendlyAppName } from '../services/media/normalize';
+import { useSettings } from '../stores/settings';
+
+const preview = parseLrc(PREVIEW_LRC);
+const STYLE_NAMES = { karaoke: 'Karaoke Highlight', floating: 'Floating Words', fade: 'Fade Transition', typewriter: 'Typewriter', minimal: 'Minimal' };
+
+function stageMessage(np: NowPlaying): { title: string; body: string } {
+  const { session, lyrics } = np;
+  if (!session) return { title: '', body: '' };
+  const app = friendlyAppName(session.appId);
+  if (!session.title) return { title: 'No track information', body: `${app} is playing but did not share a song title with Windows, so SONIQ cannot look up lyrics.` };
+  if (!session.artist && lyrics.kind === 'idle') return { title: 'No artist information', body: `${app} shared a title but no artist. Use Lyrics Studio to search by hand.` };
+  switch (lyrics.kind) {
+    case 'loading': return { title: 'Finding lyrics…', body: `${session.title}` };
+    case 'none': return { title: 'No lyrics found', body: 'LRCLIB has nothing for this track. You can import an .lrc file in Lyrics Studio.' };
+    case 'instrumental': return { title: 'Instrumental', body: 'LRCLIB lists this track as instrumental.' };
+    case 'error': return { title: 'Lyrics lookup failed', body: `${lyrics.message} Check your internet connection.` };
+    case 'found': return { title: 'Plain lyrics only', body: 'This track has lyrics but no timestamps, so they cannot be synced.' };
+    default: return { title: '', body: '' };
+  }
+}
+
+export function Home({ np }: { np: NowPlaying }) {
+  const { lyrics: s } = useSettings();
+  const { session, lyrics, snapshot, status } = np;
+  const [previewPos] = usePreviewClock(!session, PREVIEW_SECONDS);
+  const live = useLivePosition(snapshot, session?.durationSec ?? 0);
+  const synced = lyrics.kind === 'found' && lyrics.lyrics.synced ? lyrics.lyrics : null;
+  const msg = stageMessage(np);
+
+  return (
+    <>
+      <h1>Home</h1>
+      <p className="sub">Your music, your atmosphere. Everything stays on this device.</p>
+      <div className="grid-2">
+        <div className="stage">
+          {!session && (
+            <>
+              <span className="chip badge">Preview text</span>
+              <LyricsView lines={preview.lines} position={applyOffset(previewPos, s.offsetMs)} settings={s} />
+            </>
+          )}
+          {session && synced && (
+            <>
+              <div className="badge"><TimingBadge lyrics={synced} /></div>
+              <LyricsView lines={synced.lines} position={applyOffset(live, s.offsetMs)} settings={s} />
+            </>
+          )}
+          {session && !synced && <div className="empty"><b>{msg.title}</b>{msg.body}</div>}
+        </div>
+        <div className="stack">
+          <Panel title="Now playing">
+            {session ? (
+              <>
+                <div style={{ fontSize: 18 }}>{session.title || 'Unknown track'}</div>
+                <div className="muted">{[session.artist, session.album].filter(Boolean).join(' · ') || 'No artist information'}</div>
+                <div className="row" style={{ marginTop: 10, flexWrap: 'wrap' }}>
+                  <span className="chip">{friendlyAppName(session.appId)}</span>
+                  <span className="chip">{session.playing ? 'Playing' : 'Paused'}</span>
+                  {lyrics.kind === 'found' && <span className="chip ok">Lyrics: {lyrics.source === 'cache' ? 'saved copy' : 'LRCLIB'}</span>}
+                </div>
+              </>
+            ) : (
+              <div className="empty" style={{ textAlign: 'left' }}>
+                <b>No media session detected</b>
+                {status?.kind === 'unavailable'
+                  ? `Windows media detection failed: ${status.reason}`
+                  : 'Play something in Spotify, Brave, Chrome or Edge and it will show up here.'}
+              </div>
+            )}
+          </Panel>
+          <Panel title="Active setup">
+            <div className="row spread"><span className="muted">Lyrics style</span><span>{STYLE_NAMES[s.style]}</span></div>
+            <div className="row spread" style={{ marginTop: 8 }}><span className="muted">Ambient preset</span><span className="muted">Not available yet</span></div>
+          </Panel>
+        </div>
+      </div>
+    </>
+  );
+}
