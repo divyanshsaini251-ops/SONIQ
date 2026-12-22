@@ -170,7 +170,7 @@ export function getPlayerSession(): MediaSession | null {
     album: item.album,
     durationSec: duration,
     positionSec: audio.currentTime,
-    playing: !audio.paused && !audio.ended,
+    playing: !audio.paused && !audio.ended && !error,
     canPlay: true,
     canPause: true,
     canNext: index < queue.length - 1,

@@ -13,10 +13,17 @@ import { PREVIEW_LRC, PREVIEW_SECONDS } from '../services/lyrics/sample';
 import { applyOffset } from '../services/lyrics/sync';
 import { friendlyAppName } from '../services/media/normalize';
 import { IS_DESKTOP } from '../services/platform';
+import { allPresets, loadAmbientPrefs, matchingPresetId } from '../services/visualizer/ambientPrefs';
 import { LYRIC_STYLES } from '../stores/defaults';
 import { useSettings } from '../stores/settings';
 
 const preview = parseLrc(PREVIEW_LRC);
+
+function ambientPresetName(): string {
+  const prefs = loadAmbientPrefs();
+  const id = matchingPresetId(prefs);
+  return allPresets(prefs).find((p) => p.id === id)?.name ?? 'Custom';
+}
 
 function stageMessage(np: NowPlaying): { title: string; body: string } {
   const { session, lyrics } = np;
@@ -100,7 +107,7 @@ export function Home({ np }: { np: NowPlaying }) {
           {!IS_DESKTOP && session && <WebPlayerPanel />}
           <Panel title="Active setup">
             <div className="row spread"><span className="muted">Lyrics style</span><span>{LYRIC_STYLES.find((o) => o.value === s.style)?.label}</span></div>
-            <div className="row spread" style={{ marginTop: 8 }}><span className="muted">Ambient preset</span><span className="muted">Not available yet</span></div>
+            <div className="row spread" style={{ marginTop: 8 }}><span className="muted">Ambient preset</span><span>{ambientPresetName()}</span></div>
           </Panel>
         </div>
       </div>

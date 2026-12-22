@@ -50,7 +50,7 @@ export function SettingsPage() {
       <h1>Settings</h1>
       <p className="sub">Settings and cached lyrics are stored only on this device. No account, no analytics.</p>
       <div className="stack" style={{ maxWidth: 760 }}>
-        <Panel title="Gaming Mode">
+        <Panel title="Performance">
           <Toggle
             label="Gaming Mode"
             hint={`Caps lighting and visualizer at ${GAMING_FPS} FPS and half resolution to leave GPU for your game.${IS_DESKTOP ? ' The lyrics overlay locks in place and lets clicks pass through to the game.' : ''}`}
