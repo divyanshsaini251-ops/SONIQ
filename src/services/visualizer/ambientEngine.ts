@@ -95,6 +95,7 @@ export class AmbientRenderer {
     if (this.lastMode !== s.mode) {
       this.particles = [];
       this.rings = [];
+      this.clock = new BeatClock();
       this.lastMode = s.mode;
     }
     this.levels = shapeLevels(frame, s, this.levels, step);
@@ -107,6 +108,8 @@ export class AmbientRenderer {
     const energy = Math.max(L.volume, L.bass, L.mid, L.treble);
     if (energy < 0.02 && this.particles.length === 0 && this.rings.length === 0) {
       this.prevBeat = 0;
+      // Time still passes in silence, so the last song's tempo is forgotten.
+      this.clock.tick(dt, false, 0);
       return false;
     }
     switch (s.mode) {

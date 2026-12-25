@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AmbientRenderer, demoLevels, hexToRgba, shapeLevels, ZERO_LEVELS } from '../src/services/visualizer/ambientEngine';
 import {
   AMBIENT_PREFS_KEY, allPresets, applyPreset, deleteCustomPreset, loadAmbientPrefs, matchingPresetId,
   sanitizeAmbientPrefs, sanitizeAmbientSettings, saveAmbientPrefs, saveCustomPreset, updateSettings, DEFAULT_AMBIENT_PREFS,
 } from '../src/services/visualizer/ambientPrefs';
 import { BASE_SETTINGS, BUILTIN_PRESETS } from '../src/services/visualizer/ambientPresets';
+import { BeatClock } from '../src/services/visualizer/beatClock';
 import { pickColors } from '../src/hooks/useAlbumColors';
 import { MemoryStore } from '../src/utils/storage';
 import type { AmbientMode } from '../src/types/ambient';
@@ -85,6 +86,35 @@ describe('renderer', () => {
     expect(run('edge')).not.toContain('arc');
     expect(run('aurora')).not.toBe(run('screen'));
   });
+});
+
+describe('concert lighting between songs', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  for (const pause of [0, 1, 2, 4, 10]) {
+    it(`keeps to the beat of the next song after a ${pause} s pause`, () => {
+      const tick = vi.spyOn(BeatClock.prototype, 'tick');
+      const r = new AmbientRenderer();
+      const { ctx } = fakeCtx();
+      const s = { ...BASE_SETTINGS, mode: 'concert' as const, smoothing: 0, sensitivity: 1 };
+      const start = 20 + pause;
+      const errors: number[] = [];
+      let idle = false;
+      for (let t = 0; t < start + 20;) {
+        // Like the overlay: 60 fps, or 5 fps while there is nothing to draw.
+        const dt: number = idle ? 0.2 : 1 / 60;
+        t += dt;
+        const period = t < 20 ? 60 / 100 : 60 / 128;
+        const since = (t < 20 ? t : t - start) % period;
+        const kick = Math.exp(-since * 9);
+        const frame = t >= 20 && t < start ? null : { bass: kick, mid: 0.3, treble: 0.3, volume: 0.4, beat: kick };
+        idle = !r.draw(ctx, 320, 180, 0.5, frame, s, dt);
+        if (t > start + 8 && tick.mock.results.at(-1)?.value) errors.push(Math.min(since, period - since));
+      }
+      expect(errors.length).toBeGreaterThanOrEqual(24);
+      expect(Math.max(...errors)).toBeLessThan(0.05);
+    });
+  }
 });
 
 describe('ambient preferences and presets', () => {

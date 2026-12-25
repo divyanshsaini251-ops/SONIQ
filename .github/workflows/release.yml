@@ -33,9 +33,9 @@ jobs:
           releaseBody: |
             ### What's new
 
-            - **Concert Beams** lighting: moving heads, lasers, smoke and fire jets that learn the tempo and land on the beat, with a **Beat timing** slider and a **Live Concert** preset.
-            - **Album Colours** lighting: takes its colours from the cover art of the song that is playing.
-            - **Black screen** (Windows app): solid black behind the lighting, to turn a display into a light show. Double-click it or press Esc to close.
+            - Fixed **Concert Beams** flashing at the wrong speed after the song changed. The lights now pick up the new song's tempo within a few seconds.
+
+            New in v0.2.0: Concert Beams, Album Colours and Black screen lighting. See the [v0.2.0 notes](https://github.com/divyanshsaini251-ops/SONIQ/releases/tag/v0.2.0).
 
             ### Install
 
