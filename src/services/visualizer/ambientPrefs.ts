@@ -3,7 +3,7 @@ import { LocalStorageStore, type KeyValueStore } from '../../utils/storage';
 import { BASE_SETTINGS, BUILTIN_PRESETS } from './ambientPresets';
 
 export const AMBIENT_PREFS_KEY = 'soniq.ambient.v1';
-const MODES: AmbientMode[] = ['aurora', 'edge', 'pulse', 'particles', 'screen'];
+const MODES: AmbientMode[] = ['aurora', 'edge', 'pulse', 'particles', 'screen', 'album', 'concert'];
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const MAX_CUSTOM_PRESETS = 30;
 
@@ -31,6 +31,8 @@ export function sanitizeAmbientSettings(input: unknown): AmbientSettings {
     smoothing: num(r.smoothing, 0, 0.95, d.smoothing),
     fps: Math.round(num(r.fps, 15, 60, d.fps)),
     renderScale: num(r.renderScale, 0.3, 1, d.renderScale),
+    blackout: typeof r.blackout === 'boolean' ? r.blackout : d.blackout,
+    beatOffset: num(r.beatOffset, -200, 200, d.beatOffset),
     edgeWidth: num(r.edgeWidth, 20, 400, d.edgeWidth),
   };
 }

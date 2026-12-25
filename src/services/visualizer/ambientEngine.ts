@@ -1,5 +1,6 @@
 import type { AmbientSettings } from '../../types/ambient';
 import type { AudioFrame } from '../../types/audio';
+import { BeatClock } from './beatClock';
 
 export type LevelFrame = Pick<AudioFrame, 'bass' | 'mid' | 'treble' | 'volume' | 'beat'>;
 export type Levels = LevelFrame;
@@ -8,6 +9,7 @@ export const ZERO_LEVELS: Levels = { bass: 0, mid: 0, treble: 0, volume: 0, beat
 
 const MAX_PARTICLES = 220;
 const MAX_RINGS = 8;
+const FIRE = ['#ff3d00', '#ff9100', '#ffe57f'];
 const TWO_PI = Math.PI * 2;
 const clamp01 = (v: number) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0));
 
@@ -68,6 +70,16 @@ export class AmbientRenderer {
   private levels: Levels = { ...ZERO_LEVELS };
   private time = 0;
   private prevBeat = 0;
+  private prevRaw = 0;
+  private wait = 0;
+  private clock = new BeatClock();
+  private hits = 0;
+  private scene = 0;
+  private left = 8;
+  private seed = 0;
+  private heads = Array.from({ length: 8 }, () => ({ angle: Math.PI / 2, target: Math.PI / 2, moved: false }));
+  private flash = 0;
+  private fire = 0;
   private spawnAcc = 0;
   private lastMode: string | null = null;
   private particles: Particle[] = [];
@@ -103,6 +115,8 @@ export class AmbientRenderer {
       case 'pulse': this.pulse(ctx, w, h, scale, s, L, step); break;
       case 'particles': this.flow(ctx, w, h, scale, s, L, step); break;
       case 'screen': this.screen(ctx, w, h, s, L); break;
+      case 'album': this.aurora(ctx, w, h, s, L); break;
+      case 'concert': this.concert(ctx, w, h, scale, s, frame, step); break;
     }
     ctx.globalCompositeOperation = 'source-over';
     return true;
@@ -232,6 +246,125 @@ export class AmbientRenderer {
       ctx.fill();
       return true;
     });
+  }
+
+  private concert(ctx: CanvasRenderingContext2D, w: number, h: number, scale: number, s: AmbientSettings, frame: LevelFrame | null, dt: number) {
+    // Hits come from the unsmoothed signal, so the lights land on the beat.
+    const raw = clamp01((frame?.beat ?? 0) * s.sensitivity);
+    this.wait -= dt;
+    this.flash *= Math.exp(-dt * 8);
+    this.fire *= Math.exp(-dt * 6);
+    const onset = raw > 0.25 && raw - this.prevRaw > 0.12 && this.wait <= 0;
+    if (onset) this.wait = 0.18;
+    if (this.clock.tick(dt, onset, s.beatOffset / 1000)) {
+      const power = Math.max(raw, 0.8);
+      this.hits += 1;
+      this.flash = power;
+      // After 4 or 8 beats, jump to a different effect picked at random.
+      if (--this.left <= 0) {
+        this.scene = (this.scene + 1 + Math.floor(Math.random() * 3)) % 4;
+        this.left = Math.random() < 0.5 ? 4 : 8;
+      }
+      this.seed = Math.random() * 100;
+      // Four random top lights swing to a new position on every beat.
+      this.heads.forEach((head) => (head.moved = false));
+      [...this.heads].sort(() => Math.random() - 0.5).slice(0, 4).forEach((head) => {
+        head.moved = true;
+        head.target = Math.PI / 2 + (Math.random() - 0.5) * 2;
+      });
+      // Fire on every beat in the fire scene, and now and then in the others.
+      if (this.scene === 0 || Math.random() < 0.15) this.fire = power;
+    }
+    const scene = this.scene;
+    this.prevRaw = raw;
+
+    const i = s.intensity / 100;
+    const color = [FIRE[1], s.primary, s.secondary, s.accent][scene];
+    ctx.globalCompositeOperation = 'lighter';
+
+    // Coloured smoke rising from the stage.
+    const wash = ctx.createLinearGradient(0, h, 0, 0);
+    wash.addColorStop(0, hexToRgba(color, i * (0.1 + 0.4 * this.flash)));
+    wash.addColorStop(1, hexToRgba(color, i * 0.12 * this.flash));
+    ctx.fillStyle = wash;
+    ctx.fillRect(0, 0, w, h);
+
+    if (scene === 3) {
+      // Wide white beams fanning out from two points.
+      for (let n = 0; n < 10; n++) {
+        const x = w * (n < 5 ? 0.3 : 0.7);
+        const angle = -Math.PI / 2 + ((n % 5) - 2) * (0.22 + 0.1 * Math.floor(this.seed % 3));
+        const reach = Math.hypot(w, h);
+        const grad = ctx.createLinearGradient(x, h, x + Math.cos(angle) * reach, h + Math.sin(angle) * reach);
+        grad.addColorStop(0, hexToRgba('#ffffff', i * (0.2 + 0.7 * this.flash)));
+        grad.addColorStop(1, hexToRgba('#ffffff', 0));
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(x, h);
+        ctx.lineTo(x + Math.cos(angle - 0.035) * reach, h + Math.sin(angle - 0.035) * reach);
+        ctx.lineTo(x + Math.cos(angle + 0.035) * reach, h + Math.sin(angle + 0.035) * reach);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (scene > 0) {
+      // Thin lasers that jump to a new position on every hit.
+      for (let n = 0; n < 8; n++) {
+        const x = w * (0.06 + n * 0.126);
+        const lean = Math.sin(this.seed + (n % 4) * 1.7) * 0.8 * (n < 4 ? 1 : -1);
+        const x2 = x + Math.tan(lean + Math.sin(this.time * 0.5 + n) * 0.05) * h;
+        for (const [width, alpha] of [[9, 0.14], [1.6, 0.9]]) {
+          ctx.strokeStyle = hexToRgba(n % 3 ? color : '#ffffff', i * alpha * (0.45 + 0.55 * this.flash));
+          ctx.lineWidth = width * scale;
+          ctx.beginPath();
+          ctx.moveTo(x, h);
+          ctx.lineTo(x2, 0);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Eight single sharp beams hanging from the top.
+    const length = Math.hypot(w, h);
+    this.heads.forEach((head, n) => {
+      // Quick swing that settles well before the next beat.
+      head.angle += (head.target - head.angle) * (1 - Math.exp(-dt * 12));
+      const x = w * (0.07 + n * 0.123);
+      const dx = Math.cos(head.angle);
+      const dy = Math.sin(head.angle);
+      const alpha = i * (head.moved ? 0.4 + 0.6 * this.flash : 0.35);
+      const beam = head.moved ? '#ffffff' : n % 2 ? s.primary : s.secondary;
+      for (const [spread, strength] of [[0.022, 0.4], [0.005, 1]]) {
+        const grad = ctx.createLinearGradient(x, 0, x + dx * length, dy * length);
+        grad.addColorStop(0, hexToRgba(beam, alpha * strength));
+        grad.addColorStop(1, hexToRgba(beam, 0));
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x + Math.cos(head.angle - spread) * length, Math.sin(head.angle - spread) * length);
+        ctx.lineTo(x + Math.cos(head.angle + spread) * length, Math.sin(head.angle + spread) * length);
+        ctx.closePath();
+        ctx.fill();
+      }
+    });
+
+    // Straight fire jets: all up on the hit, then dropping fast.
+    if (this.fire < 0.08) return;
+    for (let n = 0; n < 8; n++) {
+      // Outside the fire scene only every other jet fires, on a random side.
+      if (scene !== 0 && n % 2 !== Math.floor(this.seed) % 2) continue;
+      const x = w * (0.1 + n * 0.114);
+      const height = h * 0.6 * this.fire * (0.9 + 0.1 * Math.sin(this.time * 23 + n * 4.1));
+      for (const [width, k, c] of [[0.02, 1, FIRE[0]], [0.012, 0.9, FIRE[1]], [0.005, 0.75, FIRE[2]]] as const) {
+        const half = w * width * 0.5;
+        ctx.fillStyle = hexToRgba(c, i * 0.85);
+        ctx.beginPath();
+        ctx.moveTo(x - half, h);
+        ctx.quadraticCurveTo(x - half * 1.8, h - height * k * 0.8, x, h - height * k);
+        ctx.quadraticCurveTo(x + half * 1.8, h - height * k * 0.8, x + half, h);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
   }
 
   private screen(ctx: CanvasRenderingContext2D, w: number, h: number, s: AmbientSettings, L: Levels) {

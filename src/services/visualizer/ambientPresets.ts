@@ -18,6 +18,8 @@ export const BASE_SETTINGS: AmbientSettings = {
   fps: 30,
   renderScale: 0.5,
   edgeWidth: 120,
+  blackout: false,
+  beatOffset: 0,
 };
 
 const make = (id: string, name: string, patch: Partial<AmbientSettings>): AmbientPreset => ({
@@ -33,4 +35,5 @@ export const BUILTIN_PRESETS: AmbientPreset[] = [
   make('rose-glow', 'Rose Glow', { mode: 'screen', primary: '#fb7185', secondary: '#f472b6', accent: '#ffd1dc', intensity: 60 }),
   make('solar-flare', 'Solar Flare', { mode: 'edge', primary: '#f97316', secondary: '#ef4444', accent: '#facc15', edgeWidth: 160 }),
   make('custom-spectrum', 'Custom Spectrum', { mode: 'particles', primary: '#ef4444', secondary: '#22d3ee', accent: '#a3e635', speed: 1.4 }),
+  make('live-concert', 'Live Concert', { mode: 'concert', primary: '#38bdf8', secondary: '#e879f9', accent: '#ffffff', blur: 2, fps: 45, renderScale: 0.6, smoothing: 0.4 }),
 ];

@@ -131,6 +131,11 @@ async fn ambient_close(app: tauri::AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
+async fn ambient_set_interactive(app: tauri::AppHandle, on: bool) -> Result<(), String> {
+    overlay::window::set_ambient_interactive(&app, on)
+}
+
+#[tauri::command]
 fn ambient_is_open(app: tauri::AppHandle) -> bool {
     overlay::window::is_ambient_open(&app)
 }
@@ -202,6 +207,7 @@ pub fn run() {
             system_set_close_to_tray,
             ambient_open,
             ambient_close,
+            ambient_set_interactive,
             ambient_is_open
         ])
         .run(tauri::generate_context!())

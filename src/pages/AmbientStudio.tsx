@@ -136,11 +136,15 @@ export function AmbientStudio() {
                 </select>
               </label>
             )}
+            <label className="field plain"><span>Black screen</span>
+              <input type="checkbox" checked={s.blackout} onChange={(e) => set({ blackout: e.target.checked })} style={{ accentColor: 'var(--violet)', justifySelf: 'start' }} />
+            </label>
+            {s.blackout && <p className="muted" style={{ fontSize: 12 }}>Black screen covers that display. Double-click it or press Esc to close.</p>}
             <label className="field plain"><span>Always on top</span>
               <input type="checkbox" checked={prefs.alwaysOnTop} disabled={open} onChange={(e) => commit({ ...prefs, alwaysOnTop: e.target.checked })} style={{ accentColor: 'var(--violet)', justifySelf: 'start' }} />
             </label>
             <p className="muted" style={{ margin: '4px 0 0', fontSize: 12, lineHeight: 1.5 }}>
-              The lighting window ignores your mouse, so you can keep working and gaming underneath it. Showing it starts audio capture if it is off. It keeps running while SONIQ is in the tray; use the tray menu or Ctrl + Alt + A to switch it off.
+              Unless Black screen is on, the lighting window ignores your mouse, so you can keep working and gaming underneath it. Showing it starts audio capture if it is off. It keeps running while SONIQ is in the tray; use the tray menu or Ctrl + Alt + A to switch it off.
             </p>
             {message && <p className="muted" role="alert" style={{ marginBottom: 0 }}>{message}</p>}
           </Panel>}
@@ -155,6 +159,7 @@ export function AmbientStudio() {
             <Slider label="Glow" value={s.glow} min={0} max={100} onChange={(glow) => set({ glow })} />
             <Slider label="Blur" value={s.blur} min={0} max={60} unit="px" onChange={(blur) => set({ blur })} />
             <Slider label="Speed" value={s.speed} min={0.2} max={3} step={0.1} onChange={(speed) => set({ speed })} />
+            {s.mode === 'concert' && <Slider label="Beat timing" value={s.beatOffset} min={-200} max={200} step={10} unit="ms" onChange={(beatOffset) => set({ beatOffset })} />}
             {s.mode === 'edge' && <Slider label="Edge depth" value={s.edgeWidth} min={20} max={400} step={10} unit="px" onChange={(edgeWidth) => set({ edgeWidth })} />}
           </Panel>
           <Panel title="Audio response">

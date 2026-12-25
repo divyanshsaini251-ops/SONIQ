@@ -149,8 +149,8 @@ pub fn show_main(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// Opens the full-screen lighting window over one monitor. It always ignores
-/// the mouse so it can never block the desktop.
+/// Opens the full-screen lighting window over one monitor. It starts
+/// click-through so it cannot block the desktop; see `set_ambient_interactive`.
 pub fn open_ambient(
     app: &AppHandle,
     monitor_index: usize,
@@ -201,6 +201,18 @@ pub fn open_ambient(
 pub fn close_ambient(app: &AppHandle) -> Result<(), String> {
     if let Some(win) = app.get_webview_window(AMBIENT_LABEL) {
         win.close().map_err(err)?;
+    }
+    Ok(())
+}
+
+/// Black screen hides the desktop, so it takes the mouse and keyboard to stay
+/// closable (double-click or Esc). Turning it off restores click-through.
+pub fn set_ambient_interactive(app: &AppHandle, on: bool) -> Result<(), String> {
+    if let Some(win) = app.get_webview_window(AMBIENT_LABEL) {
+        win.set_ignore_cursor_events(!on).map_err(err)?;
+        if on {
+            win.set_focus().map_err(err)?;
+        }
     }
     Ok(())
 }

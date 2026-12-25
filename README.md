@@ -16,7 +16,8 @@ SONIQ comes in two forms built from the same code:
 | Synced lyrics (LRCLIB), 8 animated styles | ✅ | ✅ |
 | Album artwork | ✅ from the song file's cover picture | ✅ from the playing app |
 | Visualizer | ✅ from the SONIQ player, a shared browser tab or screen, or the microphone | ✅ from everything your PC plays |
-| Ambient lighting | ✅ inside the page, with a full screen mode | ✅ over your whole desktop, click-through |
+| Ambient lighting, including album colours and concert beams | ✅ inside the page, with a full screen mode | ✅ over your whole desktop, click-through |
+| Black screen behind the lighting (turns a display into a light show) | ❌ | ✅ double-click or `Esc` to close |
 | Floating lyrics overlay above other apps | ❌ | ✅ |
 | Media keys / play, pause, skip, seek | ✅ for the SONIQ player | ✅ for the detected app |
 | Keyboard shortcuts | ✅ while the page is focused | ✅ everywhere, even in games |
@@ -84,11 +85,11 @@ npm run tauri build                       # installers in src-tauri/target/relea
 
 **One-time setup:** in the repository go to *Settings → Pages* and set **Source** to **GitHub Actions**. After that the web app deploys on every push.
 
-**Releasing a new version:** bump `version` in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, commit, then:
+**Releasing a new version:** bump `version` in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, update **What's new** in `.github/workflows/release.yml`, commit, then:
 
 ```sh
-git tag v0.1.1
-git push origin v0.1.1
+git tag v0.2.1
+git push origin v0.2.1
 ```
 
 ## Status
@@ -101,7 +102,7 @@ git push origin v0.1.1
 | Windows media detection, controls and album artwork (GSMTC) | Done |
 | WASAPI loopback capture, FFT analysis, Visualizer | Done |
 | Lyrics overlay window and full-screen lighting overlay | Done (Windows app) |
-| Ambient Studio: Aurora, Screen Edge, Pulse, Particle Flow, Ambient Screen, presets | Done |
+| Ambient Studio: Aurora, Screen Edge, Pulse, Particle Flow, Ambient Screen, Album Colours, Concert Beams, presets | Done |
 | Web app: local player, Web Audio capture, full screen modes, installable | Done |
 | Tray icon, global shortcuts, start with Windows, Gaming Mode, single-instance launch | Done |
 | Code-signed installer | Not yet |

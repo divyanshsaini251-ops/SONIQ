@@ -1,20 +1,36 @@
 import { useEffect, useRef, useState } from 'react';
+import { useAlbumColors } from '../hooks/useAlbumColors';
 import { getLatestFrame, initAudio } from '../services/audio/audioStore';
+import { closeAmbient, setAmbientInteractive } from '../services/overlay/overlayService';
 import { getSystemPrefs, withGamingLimits } from '../services/system/systemPrefs';
 import { AmbientRenderer } from '../services/visualizer/ambientEngine';
 import { AMBIENT_PREFS_KEY, loadAmbientPrefs } from '../services/visualizer/ambientPrefs';
 
 const IDLE_INTERVAL_MS = 200;
 
-/** Full-screen lighting window. Click-through; draws only while there is sound. */
+/** Full-screen lighting window. Click-through unless Black screen is on; draws only while there is sound. */
 export function AmbientOverlay() {
   const [prefs, setPrefs] = useState(() => loadAmbientPrefs());
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const settingsRef = useRef(prefs.settings);
 
+  const album = useAlbumColors(prefs.settings.mode === 'album');
+  const { blackout } = prefs.settings;
+
   useEffect(() => {
-    settingsRef.current = prefs.settings;
-  }, [prefs]);
+    settingsRef.current = { ...prefs.settings, ...album };
+  }, [prefs, album]);
+
+  // A black screen must stay closable, so it takes the mouse and keyboard.
+  useEffect(() => {
+    void setAmbientInteractive(blackout).catch(() => undefined);
+    if (!blackout) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') void closeAmbient().catch(() => undefined);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [blackout]);
 
   useEffect(() => {
     const ready = initAudio();
@@ -59,10 +75,11 @@ export function AmbientOverlay() {
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  const { blur, opacity } = prefs.settings;
+  const { opacity, mode } = prefs.settings;
+  const blur = mode === 'concert' ? 0 : prefs.settings.blur;
   // The canvas extends past the window by the blur radius so edges stay bright.
   return (
-    <div className="ambient-root">
+    <div className={blackout ? 'ambient-root blackout' : 'ambient-root'} onDoubleClick={() => void closeAmbient().catch(() => undefined)}>
       <canvas
         ref={canvasRef}
         className="ambient-canvas"

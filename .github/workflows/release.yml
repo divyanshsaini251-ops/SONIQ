@@ -31,6 +31,14 @@ jobs:
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'v__VERSION__' }}
           releaseName: SONIQ v__VERSION__
           releaseBody: |
+            ### What's new
+
+            - **Concert Beams** lighting: moving heads, lasers, smoke and fire jets that learn the tempo and land on the beat, with a **Beat timing** slider and a **Live Concert** preset.
+            - **Album Colours** lighting: takes its colours from the cover art of the song that is playing.
+            - **Black screen** (Windows app): solid black behind the lighting, to turn a display into a light show. Double-click it or press Esc to close.
+
+            ### Install
+
             **Windows 10/11:** download `SONIQ_x.y.z_x64-setup.exe` below and run it. No admin rights needed.
 
             The installer is not code-signed yet, so Windows SmartScreen may say "Windows protected your PC". Click **More info → Run anyway**.

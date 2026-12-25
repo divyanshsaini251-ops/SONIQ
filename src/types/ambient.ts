@@ -1,4 +1,4 @@
-export type AmbientMode = 'aurora' | 'edge' | 'pulse' | 'particles' | 'screen';
+export type AmbientMode = 'aurora' | 'edge' | 'pulse' | 'particles' | 'screen' | 'album' | 'concert';
 
 export interface AmbientSettings {
   mode: AmbientMode;
@@ -28,6 +28,10 @@ export interface AmbientSettings {
   renderScale: number;
   /** Screen-edge glow depth in px, 20..400 */
   edgeWidth: number;
+  /** Solid black behind the lighting. */
+  blackout: boolean;
+  /** Concert timing in ms; negative fires earlier. */
+  beatOffset: number;
 }
 
 export interface AmbientPreset {
@@ -50,4 +54,6 @@ export const AMBIENT_MODE_LABELS: Record<AmbientMode, string> = {
   pulse: 'Pulse',
   particles: 'Particle Flow',
   screen: 'Ambient Screen',
+  album: 'Album Colours',
+  concert: 'Concert Beams',
 };

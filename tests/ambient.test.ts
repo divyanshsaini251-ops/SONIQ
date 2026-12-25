@@ -5,6 +5,7 @@ import {
   sanitizeAmbientPrefs, sanitizeAmbientSettings, saveAmbientPrefs, saveCustomPreset, updateSettings, DEFAULT_AMBIENT_PREFS,
 } from '../src/services/visualizer/ambientPrefs';
 import { BASE_SETTINGS, BUILTIN_PRESETS } from '../src/services/visualizer/ambientPresets';
+import { pickColors } from '../src/hooks/useAlbumColors';
 import { MemoryStore } from '../src/utils/storage';
 import type { AmbientMode } from '../src/types/ambient';
 
@@ -60,7 +61,7 @@ describe('helpers', () => {
 });
 
 describe('renderer', () => {
-  const modes: AmbientMode[] = ['aurora', 'edge', 'pulse', 'particles', 'screen'];
+  const modes: AmbientMode[] = ['aurora', 'edge', 'pulse', 'particles', 'screen', 'album', 'concert'];
   for (const mode of modes) {
     it(`${mode} draws for loud audio and idles on silence`, () => {
       const r = new AmbientRenderer();
@@ -87,9 +88,9 @@ describe('renderer', () => {
 });
 
 describe('ambient preferences and presets', () => {
-  it('ships the eight named presets', () => {
+  it('ships the nine named presets', () => {
     expect(BUILTIN_PRESETS.map((p) => p.name)).toEqual([
-      'Violet Aurora', 'Midnight Pulse', 'Neon Cyber', 'Arctic Waves', 'Emerald Flow', 'Rose Glow', 'Solar Flare', 'Custom Spectrum',
+      'Violet Aurora', 'Midnight Pulse', 'Neon Cyber', 'Arctic Waves', 'Emerald Flow', 'Rose Glow', 'Solar Flare', 'Custom Spectrum', 'Live Concert',
     ]);
   });
   it('round-trips through storage', () => {
@@ -127,5 +128,28 @@ describe('ambient preferences and presets', () => {
     expect(new Set(allPresets(prefs).map((p) => p.id)).size).toBe(allPresets(prefs).length);
     prefs = deleteCustomPreset(prefs, prefs.customPresets[0].id);
     expect(prefs.customPresets).toHaveLength(1);
+  });
+});
+
+describe('album colours', () => {
+  const pixels = (...groups: [number, number[]][]) => groups.flatMap(([n, rgb]) => Array.from({ length: n }, () => [...rgb, 255]).flat());
+  it('prefers vivid colours over grey and brightens dark ones', () => {
+    const c = pickColors(pixels([60, [30, 30, 30]], [20, [220, 0, 0]], [15, [0, 0, 110]]));
+    expect(c?.primary).toBe('#dc0000');
+    expect([c?.secondary, c?.accent]).toContain('#0000dc');
+  });
+  it('repeats a single colour and handles no pixels', () => {
+    expect(pickColors(pixels([5, [0, 220, 0]]))).toEqual({ primary: '#00dc00', secondary: '#00dc00', accent: '#00dc00' });
+    expect(pickColors([])).toBeNull();
+  });
+});
+
+describe('black screen and beat timing', () => {
+  it('default to off, survive saving and are clamped', () => {
+    const old = sanitizeAmbientSettings({ mode: 'pulse' });
+    expect(old.blackout).toBe(false);
+    expect(old.beatOffset).toBe(0);
+    const s = sanitizeAmbientSettings({ mode: 'concert', blackout: true, beatOffset: -999 });
+    expect(s).toMatchObject({ mode: 'concert', blackout: true, beatOffset: -200 });
   });
 });

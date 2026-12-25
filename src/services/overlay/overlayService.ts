@@ -46,6 +46,8 @@ export async function subscribeOverlayState(cb: (open: boolean) => void): Promis
 export const openAmbient = (monitorIndex: number, alwaysOnTop: boolean) =>
   invoke<void>('ambient_open', { monitorIndex, alwaysOnTop });
 export const closeAmbient = () => invoke<void>('ambient_close');
+/** Lets the lighting window take the mouse and keyboard, or go back to click-through. */
+export const setAmbientInteractive = (on: boolean) => invoke<void>('ambient_set_interactive', { on });
 export const isAmbientOpen = () => invoke<boolean>('ambient_is_open');
 
 export async function subscribeAmbientState(cb: (open: boolean) => void): Promise<() => void> {

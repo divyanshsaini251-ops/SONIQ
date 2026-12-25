@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useAlbumColors } from '../hooks/useAlbumColors';
 import { getLatestFrame } from '../services/audio/audioStore';
 import { getSystemPrefs, withGamingLimits } from '../services/system/systemPrefs';
 import { AmbientRenderer, demoLevels } from '../services/visualizer/ambientEngine';
@@ -9,9 +10,11 @@ export function AmbientPreview({ settings, capturing }: { settings: AmbientSetti
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const settingsRef = useRef(settings);
 
+  const album = useAlbumColors(settings.mode === 'album');
+
   useEffect(() => {
-    settingsRef.current = settings;
-  }, [settings]);
+    settingsRef.current = { ...settings, ...album };
+  }, [settings, album]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -47,7 +50,7 @@ export function AmbientPreview({ settings, capturing }: { settings: AmbientSetti
       ref={canvasRef}
       className="ambient-preview"
       aria-label="Lighting preview"
-      style={{ filter: settings.blur ? `blur(${Math.round(settings.blur * 0.4)}px)` : undefined, opacity: settings.opacity / 100 }}
+      style={{ filter: settings.blur && settings.mode !== 'concert' ? `blur(${Math.round(settings.blur * 0.4)}px)` : undefined, opacity: settings.opacity / 100, background: settings.blackout ? '#000' : undefined }}
     />
   );
 }
